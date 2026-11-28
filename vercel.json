@@ -2,6 +2,17 @@
   "framework": "fastapi",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "ai-travel-assistant-lovat.vercel.app"
+        }
+      ],
+      "destination": "https://textbook-assistant-rag-langchain.vercel.app/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
