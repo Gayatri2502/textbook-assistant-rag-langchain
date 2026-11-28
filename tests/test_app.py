@@ -42,3 +42,19 @@ def test_generated_claim_rejects_fabricated_quote_and_unverified_claim(monkeypat
     monkeypatch.setattr(answers, "model_request", lambda *_: next(responses))
     claims = answers.answer_question("What does the sinoatrial node do?", matches, "generated")["claims"]
     assert [(claim["text"], claim["page"], claim["offset"]) for claim in claims] == [(quote, 987, 0)]
+
+
+def test_generated_answer_can_use_general_knowledge_without_matches(monkeypatch):
+    from travel_assistant import answers
+
+    def local_model(model, messages, *_):
+        assert model == "nemotron-3-nano:4b"
+        assert "Python triangle" in messages[-1]["content"]
+        return {"claims": [{"heading": "Example", "kind": "code", "general": True,
+                            "text": "for i in range(1, 4):\n    print('*' * i)"}]}
+
+    monkeypatch.setattr(answers, "model_request", local_model)
+    result = answers.answer_question("Python triangle", [], "generated")
+    assert result["mode"] == "generated"
+    assert result["claims"][0]["general"] is True
+    assert "page" not in result["claims"][0]

@@ -172,7 +172,7 @@ upload.addEventListener('submit', async event => {
   try {
     let nextBook;
     if (browserMode) {
-      browserLibrary = await import('/browser-library.js?v=evidence-ids-v4');
+      browserLibrary = await import('/browser-library.js?v=study-knowledge-v1');
       nextBook = await browserLibrary.index(file, data, (page, total) => {
         $('index-status').textContent = typeof page === 'string' ? page : 'Reading locally · page ' + page + ' / ' + total;
       });
@@ -187,7 +187,7 @@ upload.addEventListener('submit', async event => {
   } finally {
     controls.forEach(control => control.disabled = false);
     searchButton.disabled = !book;
-    $('generate').disabled = !result?.matches.length;
+    updateGenerateButton();
   }
 });
 
@@ -225,6 +225,8 @@ search.addEventListener('submit', async event => {
         + [...new Set(matches.map(match => match.page))].join(', ') + '.' : 'No matching passages found.'),
     );
     if (!matches.length) {
+      updateGenerateButton();
+      $('open-answer').hidden = false;
       $('matches').textContent = 'No matching passage found. Try a specific term from the textbook.';
       $('answer').textContent = 'There is insufficient textbook evidence to answer this question.';
       return;
@@ -243,9 +245,21 @@ search.addEventListener('submit', async event => {
   }
 });
 
+function updateGenerateButton() {
+  const topic = $('generation-question').value.trim();
+  const generated = $('answer-mode').value === 'generated';
+  $('generate').disabled = generated ? !(topic || result?.question) : !result?.matches.length;
+}
+$('generation-question').oninput = updateGenerateButton;
+$('answer-mode').addEventListener('change', updateGenerateButton);
+
 $('generate').onclick = async () => {
-  if (!result?.matches.length) return;
-  const controls = [...search.elements, ...upload.elements, $('generate'), $('answer-mode'), $('temperature'), $('max-tokens')]
+  const generated = $('answer-mode').value === 'generated';
+  const topic = $('generation-question').value.trim();
+  const question = (generated && topic) || result?.question;
+  if (!question || (!generated && !result?.matches.length)) return;
+  const answerInput = question === result?.question ? result : {question, matches:[]};
+  const controls = [...search.elements, ...upload.elements, $('generate'), $('answer-mode'), $('temperature'), $('max-tokens'), $('generation-question')]
     .filter(control => !control.disabled);
   if (!['temperature', 'max-tokens'].every(id => $(id).value !== '' && $(id).reportValidity())) return;
   controls.forEach(control => control.disabled = true);
@@ -253,12 +267,13 @@ $('generate').onclick = async () => {
   const output = $('answer');
   const proof = $('proof');
   proof.querySelector('.complete')?.remove();
+  if (answerInput !== result) proof.replaceChildren(element('li', 'No textbook passages used for this question.'));
   $('citation-evidence').hidden = true;
   output.classList.remove('ready');
-  output.textContent = 'Checking textbook evidence…';
+  output.textContent = generated ? 'Generating a study answer with Nemotron…' : 'Checking textbook evidence…';
   try {
-    const data = browserMode ? ($('answer-mode').value === 'generated'
-      ? await browserLibrary.generate(result, Number($('temperature').value), Number($('max-tokens').value))
+    const data = browserMode || (generated && !answerInput.matches.length) ? (generated
+      ? await browserLibrary.generate(answerInput, Number($('temperature').value), Number($('max-tokens').value))
       : browserLibrary.answer(result)) : await request('/books/' + book.id + '/answer', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -275,10 +290,10 @@ $('generate').onclick = async () => {
     if (data.generation_unverified) {
       output.append(element('p', 'The model could not verify an explanation. Showing exact textbook sentences instead.', 'coverage'));
     }
-    if (data.mode === 'generated') output.append(element('h3', (data.title || result.question).toUpperCase(), 'answer-title'));
+    if (data.mode === 'generated') output.append(element('h3', (data.title || question).toUpperCase(), 'answer-title'));
     const panel = $('citation-evidence');
     panel.replaceChildren(element('h3', 'Highlighted textbook evidence'));
-    panel.hidden = false;
+    panel.hidden = !data.claims.some(claim => !claim.general);
     let previousHeading = '';
     data.claims.forEach((claim, index) => {
       if (claim.heading && claim.heading !== previousHeading) {
@@ -289,7 +304,20 @@ $('generate').onclick = async () => {
       if (typeof claim.lead === 'string' && claim.lead.trim()) {
         paragraph.append(element('strong', claim.lead.trim() + ' — '));
       }
-      paragraph.append(claim.text);
+      if (claim.kind === 'code') {
+        const pre = element('pre', '', 'answer-code');
+        pre.append(element('code', claim.text));
+        paragraph.append(claim.general ? 'General model knowledge' : 'Code example');
+        output.append(paragraph, pre);
+        if (claim.general) return;
+      } else {
+        paragraph.append(claim.text);
+      }
+      if (claim.general) {
+        paragraph.append(' ', element('small', 'General model knowledge', 'coverage'));
+        output.append(paragraph);
+        return;
+      }
       const citation = element('button', '[' + (index + 1) + ']', 'citation inline-citation');
       citation.type = 'button';
       citation.setAttribute('aria-label', 'Show citation ' + (index + 1) + ' on PDF page ' + claim.page);
@@ -306,15 +334,17 @@ $('generate').onclick = async () => {
       panel.append(evidence);
       citation.onclick = () => evidence.focus();
       paragraph.append(' ', citation);
-      output.append(paragraph);
+      if (claim.kind !== 'code') output.append(paragraph);
     });
     if (data.mode !== 'generated' && data.unmatched_terms.length) {
       output.append(element('div', 'Question terms absent from the supporting quotes: '
         + data.unmatched_terms.join(', ') + '.', 'coverage'));
     }
     if (data.limitation) output.append(element('p', data.limitation, 'coverage'));
-    proof.append(element('li', 'Verified ' + data.claims.length + ' exact textbook quotes'
-      + (data.mode === 'generated' && data.support_check !== 'citations-only' ? ' and checked claim support with the local model.' : '.'), 'complete'));
+    const cited = data.claims.filter(claim => !claim.general).length;
+    const general = data.claims.length - cited;
+    proof.append(element('li', cited + ' textbook citations linked. '
+      + (general ? general + ' sections use general model knowledge.' : ''), 'complete'));
   } catch (error) {
     output.textContent = error.message;
   } finally {
@@ -375,10 +405,11 @@ $('check-ollama').onclick = async () => {
   button.disabled = true;
   $('ollama-status').textContent = 'Checking local Ollama and Nemotron…';
   try {
-    browserLibrary ||= await import('/browser-library.js?v=evidence-ids-v4');
+    browserLibrary ||= await import('/browser-library.js?v=study-knowledge-v1');
     const model = await browserLibrary.checkOllama();
     $('answer-mode').querySelector('[value=generated]').disabled = false;
     $('answer-mode').value = 'generated';
+    updateGenerateButton();
     $('ollama-status').textContent = model + ' is ready. Generated explanations enabled.';
   } catch (error) {
     $('ollama-status').textContent = 'Could not enable local generation. ' + error.message

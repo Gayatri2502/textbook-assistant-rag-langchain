@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TextBook Assistant RAG + LangChain</title><link rel="stylesheet" href="/dashboard.css"><script src="/dashboard.js?v=evidence-ids-v4" defer></script></head>
+<title>TextBook Assistant RAG + LangChain</title><link rel="stylesheet" href="/dashboard.css"><script src="/dashboard.js?v=study-knowledge-v1" defer></script></head>
 <body>
 <header><div class="container brand"><span aria-hidden="true">✚</span> TextBook Assistant RAG + LangChain</div></header>
 <main class="container">
@@ -41,8 +41,8 @@
 <div><h3>Question vs. Chunks</h3><div class="plot" id="search-plot"></div><p>Dashed lines point to retrieved matches. The ranked list shows the search scores.</p></div></div>
 </section>
 <section class="panel" id="generation" hidden>
-<div class="heading"><div><h2>Context Generation</h2><p>Ask your textbook. Each answer sentence links to its supporting quote.</p></div><div class="controls"><label>Answer mode<select id="answer-mode"><option value="extractive">Exact textbook sentences</option><option value="generated" selected>Generated explanation (local model)</option></select></label><label>Temperature<input id="temperature" type="number" min="0" max="1" step="0.1" value="0.2"></label><label>Max tokens<input id="max-tokens" type="number" min="300" max="16384" value="16384"></label><button class="primary" id="generate" disabled>Build answer</button></div></div>
-<details id="ollama-setup"><summary>Use local Nemotron for generated explanations</summary>
+<div class="heading"><div><h2>Context Generation</h2><p>Use textbook quotes or ask Nemotron for a structured explanation with clearly labeled general knowledge.</p></div><div class="controls"><label>Answer mode<select id="answer-mode"><option value="extractive">Exact textbook sentences</option><option value="generated" selected>Generated explanation (local model)</option></select></label><label>Temperature<input id="temperature" type="number" min="0" max="1" step="0.1" value="0.2"></label><label>Max tokens<input id="max-tokens" type="number" min="300" max="16384" value="16384"></label><button class="primary" id="generate" disabled>Build answer</button></div></div>
+<label>Question or topic for Nemotron<input id="generation-question" type="text" maxlength="1000" placeholder="Optional. Defaults to your Semantic Search question."></label><details id="ollama-setup"><summary>Use local Nemotron for generated explanations</summary>
 <p>Your question and matched passages will be sent to Ollama on this device.</p>
 <button id="check-ollama" type="button">Check local setup</button><p id="ollama-status" role="status"></p>
 <p>Install the model with <code>ollama pull nemotron-3-nano:4b</code>. Allow this website using <code>OLLAMA_ORIGINS=https://textbook-assistant-rag-langchain.vercel.app</code> when starting Ollama. Your browser may ask for local network access.</p></details>

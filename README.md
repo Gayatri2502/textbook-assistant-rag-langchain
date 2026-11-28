@@ -223,18 +223,9 @@ The hosted path displays retrieved excerpts with citations. The Python path sele
 
 The configured model is **`nemotron-3-nano:4b`**, running in local Ollama.
 
-The browser assigns evidence IDs to sentence spans before generation. Its JSON schema requires the model to return the title and structured answer points, with each point referring to an allowed evidence ID. The app resolves that ID back to the original passage, page, and character offset.
+Nemotron answers the full study question even when no textbook passage is relevant. Use the last Semantic Search question or enter a topic directly in Context Generation. Generated answers can include headings, steps, examples, and formatted code.
 
-The answer-sheet prompt requests:
-
-- An uppercase title with a double underline.
-- A direct, unheaded opening.
-- Descriptive underlined section headings.
-- Short explanatory points with optional lead-in labels.
-- An arrow sequence when the source describes an actual sequence.
-- Concise closing takeaways.
-
-The Python answer endpoint uses source IDs and sentence ranges, validates quotes, and performs an additional model-based support check. Its answer formatting and fallback behavior can differ from the browser implementation.
+The browser assigns evidence IDs to sentence spans. The model can cite an ID for a textbook-supported point or return a point labeled General model knowledge. The app resolves citation IDs to the original passage, page, and offset. General model knowledge carries no textbook citation. The Python endpoint additionally checks whether cited passages support the associated claims.
 
 Default controls are **temperature 0.2** and **maximum output 16,384 tokens**. The browser requests a 32,768-token context window. The Python path requests up to 49,152 context tokens for larger output budgets. A large token budget is an output ceiling. It does not guarantee a particular answer length.
 
