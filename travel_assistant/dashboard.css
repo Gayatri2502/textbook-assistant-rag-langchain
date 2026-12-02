@@ -140,7 +140,7 @@ textarea:focus,input:focus,select:focus { outline:2px solid #002fa7; outline-off
 .answer-heading { text-decoration:none; }
 .quote mark { background:#dbe5ff; }
 footer { border-color:#e0e3e8; }
-@media(max-width:800px) { .study-grid { grid-template-columns:1fr; } .study-evidence { border-left:0; border-top:1px solid #e4e6eb; } }
+@media(max-width:599px) { .study-grid { grid-template-columns:1fr; } .study-evidence { border-left:0; border-top:1px solid #e4e6eb; } }
 @media(max-width:650px) { .container { width:calc(100% - 32px); } main { padding-top:28px; } .brand .brand-note { display:none; } nav { display:flex; overflow-x:auto; } nav a { white-space:nowrap; margin-right:16px; padding-right:5px; } .panel { padding:20px; } .study-grid { margin:0 -20px -20px; } .study-main,.study-evidence { padding:22px 20px; } .study-badge { display:none; } .columns { grid-template-columns:1fr; } }
 /* Corbel-inspired monochrome study dashboard */
 :root { color:#121212; background:#efefed; font-family:'Avenir Next',Avenir,'Segoe UI',sans-serif; }
@@ -171,5 +171,29 @@ textarea:focus,input:focus,select:focus { outline:2px solid #333; outline-offset
 #embedding-plot button,#embedding-plot button:nth-of-type(3n) { background:#121212; }
 .quote mark { background:#e1e1dd; }
 .plot { border-radius:16px; }
-@media(max-width:800px) { .study-evidence { border-radius:0 0 23px 23px; } }
+@media(max-width:599px) { .study-evidence { border-radius:0 0 23px 23px; } }
 @media(max-width:650px) { nav { display:flex; width:100%; } nav a { margin:0; padding:10px 12px; } }
+
+/* Keep the question and evidence visible together on tablet and desktop. */
+@media (min-width:600px) and (max-width:900px) {
+  .study-grid { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+  .study-main,.study-evidence { padding:24px; }
+  .generation-controls label { min-width:0; flex:1 1 100%; }
+  .study-badge { display:none; }
+}
+@media (min-width:600px) {
+  .page-intro { display:inline-block; width:min(56%,650px); vertical-align:middle; padding:0 32px 0 0; }
+  main > nav { display:inline-flex; vertical-align:middle; margin:0; max-width:44%; }
+  main > .panel { margin-top:28px; }
+  main { padding-top:32px; }
+}
+@media (min-width:600px) and (max-width:1050px) {
+  .page-intro { width:100%; padding:0 0 20px; }
+  main > nav { max-width:100%; }
+}
+@media (max-width:599px) {
+  .generation-controls { align-items:stretch; }
+  .generation-controls label,.generation-controls .primary { width:100%; }
+  .study-evidence { border-radius:0 0 23px 23px; }
+  nav { overflow-x:auto; }
+}
