@@ -12,14 +12,14 @@ let uploadLimit = 500 * 1024 * 1024;
 
 function selectStep() {
   const requested = new URLSearchParams(location.search).get('step');
-  const step = panels.some(panel => panel.id === requested) ? requested : 'text-splitting';
+  const step = requested === 'generation' ? 'semantic-search' : (panels.some(panel => panel.id === requested) ? requested : 'text-splitting');
   for (const panel of panels) panel.hidden = panel.id !== step;
   for (const link of links) {
     if (new URL(link.href).searchParams.get('step') === step) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
 }
-for (const link of [...links, ...document.querySelectorAll('.continue')]) {
+for (const link of [...links, ...document.querySelectorAll('.continue[href^="?"]')]) {
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
