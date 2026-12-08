@@ -7,10 +7,12 @@ import { EvaluatePage } from './pages/EvaluatePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { PlaygroundPage } from './pages/PlaygroundPage';
 import { StudyPage } from './pages/StudyPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ErrorBoundary>
     <AppProvider>
       <BrowserRouter>
         <Routes>
@@ -24,5 +26,6 @@ createRoot(document.getElementById('root')!).render(
         </Routes>
       </BrowserRouter>
     </AppProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

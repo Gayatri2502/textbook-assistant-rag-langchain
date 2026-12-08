@@ -6,7 +6,7 @@
  */
 import type { Engine, EvalRequest, Progress } from './engine';
 import { ApiError } from './engine';
-import { BM25, extractiveClaims, fuse, pca2, retrievalReport, splitPage, tokenize } from './retrieval';
+import { BM25, extractiveClaims, fuse, pca2, retrievalReport, splitPage, terms, tokenize } from './retrieval';
 import type { Answer, AnswerSettings, BookSummary, Chunk, EvalCase, EvalRun, IndexOptions, MapData, Method, SearchResult } from './types';
 
 type Encoder = (text: string | string[], options: { pooling: 'mean'; normalize: boolean }) => Promise<{ tolist(): number[][] }>;
@@ -180,7 +180,7 @@ export class BrowserEngine implements Engine {
     const claims = extractiveClaims(question, matches);
     const covered = new Set(claims.flatMap(c => tokenize(c.quote ?? '')));
     return { mode: 'extractive', model: null, status: claims.length ? 'answered' : 'not_found', claims, rejected: [], missing: '',
-      unmatched_terms: [...new Set(tokenize(question))].filter(t => !covered.has(t)), timings: { total_s: +((performance.now() - started) / 1000).toFixed(2) }, passages: matches };
+      unmatched_terms: [...terms(question)].filter(t => !covered.has(t)), timings: { total_s: +((performance.now() - started) / 1000).toFixed(2) }, passages: matches };
   }
   async prompt() { return null; }
   async cases(id: string) { return load<EvalCase[]>(storageKey(id, 'cases'), []); }

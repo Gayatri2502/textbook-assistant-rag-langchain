@@ -4,7 +4,7 @@
   "installCommand": "cd frontend && npm ci",
   "buildCommand": "cd frontend && npm run build",
   "outputDirectory": "frontend/dist",
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!assets/|api/).*)", "destination": "/index.html" }],
   "redirects": [
     { "source": "/:path*", "has": [{ "type": "host", "value": "ai-travel-assistant-lovat.vercel.app" }],
       "destination": "https://textbook-assistant-rag-langchain.vercel.app/:path*", "permanent": true }

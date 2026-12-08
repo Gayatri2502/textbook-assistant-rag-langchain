@@ -46,7 +46,12 @@ export class LocalEngine implements Engine {
     } catch {
       throw new ApiError('Cannot reach the local backend. Start it with ./run.sh and check the address in Settings.', 0);
     }
-    const body = response.headers.get('content-type')?.includes('json') ? await response.json() : await response.text();
+    const isJson = response.headers.get('content-type')?.includes('json');
+    // A static host answers unknown paths with the app's index.html (status 200). That is not a backend.
+    if (!isJson && path.startsWith('/api/') && !path.includes('/pdf')) {
+      throw new ApiError('No Textbook Assistant backend at this address.', response.status === 200 ? 404 : response.status);
+    }
+    const body = isJson ? await response.json() : await response.text();
     if (!response.ok) {
       const detail = typeof body === 'object' && body ? body.detail : body;
       throw new ApiError(Array.isArray(detail) ? detail.map((d: { msg: string }) => d.msg).join(' ') : String(detail || response.statusText), response.status);
@@ -67,7 +72,11 @@ export class LocalEngine implements Engine {
     return job.result as T;
   }
 
-  async status() { return { ...(await this.call<Status>('/api/status')), backend: 'local' as const }; }
+  async status() {
+    const status = await this.call<Status>('/api/status');
+    if (!status || typeof status !== 'object' || !status.ollama) throw new ApiError('No Textbook Assistant backend at this address.', 404);
+    return { ...status, backend: 'local' as const };
+  }
   listBooks() { return this.call<BookListItem[]>('/api/books'); }
   async indexBook(file: File, o: IndexOptions, progress: Progress) {
     const form = new FormData();
