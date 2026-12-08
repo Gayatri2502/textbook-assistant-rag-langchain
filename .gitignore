@@ -3,8 +3,7 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-.travel/
-
 .vercel/
-
 .textbooks/
+node_modules/
+frontend/dist/

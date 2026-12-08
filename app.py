@@ -1,1 +1,1 @@
-from travel_assistant.app import app as app
+from textbook_assistant.app import app as app

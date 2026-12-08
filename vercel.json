@@ -1,27 +1,16 @@
 {
-  "framework": "fastapi",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd frontend && npm ci",
+  "buildCommand": "cd frontend && npm run build",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
   "redirects": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "ai-travel-assistant-lovat.vercel.app"
-        }
-      ],
-      "destination": "https://textbook-assistant-rag-langchain.vercel.app/",
-      "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "ai-travel-assistant-lovat.vercel.app"
-        }
-      ],
-      "destination": "https://textbook-assistant-rag-langchain.vercel.app/:path*",
-      "permanent": true
-    }
-  ]
+    { "source": "/:path*", "has": [{ "type": "host", "value": "ai-travel-assistant-lovat.vercel.app" }],
+      "destination": "https://textbook-assistant-rag-langchain.vercel.app/:path*", "permanent": true }
+  ],
+  "headers": [{ "source": "/(.*)", "headers": [
+    { "key": "X-Content-Type-Options", "value": "nosniff" },
+    { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+  ]}]
 }

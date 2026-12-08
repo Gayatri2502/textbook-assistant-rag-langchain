@@ -1,0 +1,9 @@
+.git
+.venv
+.textbooks
+tests
+scripts
+textbook_assistant
+app.py
+requirements*.txt
+frontend/node_modules

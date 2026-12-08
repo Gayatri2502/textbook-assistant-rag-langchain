@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f4f6f7;
+  --color-sheet: #ffffff;
+  --color-ink: #15233f;
+  --color-ink-soft: #4a5670;
+  --color-muted: #6b7486;
+  --color-rule: #d6dce2;
+  --color-teal: #2d6a6e;
+  --color-teal-dark: #214f52;
+  --color-teal-wash: #e3eeee;
+  --color-highlight: #ffe14d;
+  --color-highlight-soft: #fff3b0;
+  --color-pencil: #b42318;
+  --color-pencil-wash: #fdecea;
+  --color-pass: #1f7a4d;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; }
+  body { margin: 0; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; border-radius: 3px; }
+  ::selection { background: var(--color-highlight); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .btn { display: inline-flex; align-items: center; gap: .45rem; border-radius: 6px; padding: .5rem .85rem; font-weight: 600; font-size: .9rem;
+    border: 1px solid var(--color-rule); background: var(--color-sheet); color: var(--color-ink); cursor: pointer; }
+  .btn:hover:not(:disabled) { border-color: var(--color-ink-soft); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--color-teal); border-color: var(--color-teal); color: white; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-teal-dark); border-color: var(--color-teal-dark); }
+  .btn-quiet { border-color: transparent; background: transparent; }
+  .field { display: block; width: 100%; border: 1px solid var(--color-rule); border-radius: 6px; background: white; padding: .5rem .65rem; color: var(--color-ink); }
+  .field:focus { outline: 2px solid var(--color-teal); outline-offset: -1px; }
+  .label { display: block; font-size: .8rem; font-weight: 600; color: var(--color-ink-soft); margin-bottom: .3rem; }
+  .panel { background: var(--color-sheet); border: 1px solid var(--color-rule); border-radius: 10px; }
+  /* The one signature mark: a hand-drawn-feeling highlighter stroke, used only on verified source text. */
+  .marker { background: linear-gradient(transparent 12%, var(--color-highlight) 12%, var(--color-highlight) 88%, transparent 88%);
+    padding: 0 .12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .marker-soft { background: linear-gradient(transparent 55%, var(--color-highlight-soft) 55%); }
+  .reading { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.7; }
+  .seg { display: inline-flex; border: 1px solid var(--color-rule); border-radius: 7px; padding: 2px; background: white; }
+  .seg button { border: 0; background: transparent; padding: .35rem .7rem; border-radius: 5px; font-size: .85rem; font-weight: 600; color: var(--color-ink-soft); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--color-ink); color: white; }
+  .num { font-variant-numeric: tabular-nums; }
+}
