@@ -1,8 +1,9 @@
-import { History, Search } from 'lucide-react';
+import { BookOpen, Cpu, History, Layers, Search, SearchCode } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnswerView } from '../components/AnswerView';
-import { Empty, ErrorNote, PageLink, SignalLine } from '../components/ui';
+import { Empty, ErrorNote, PageHeader, PageLink, SignalLine, StatCard } from '../components/ui';
+import { Magnetic, Segmented, Stagger } from '../components/motion';
 import { useApp, useAsync } from '../lib/store';
 import type { Answer, AnswerMode } from '../lib/types';
 
@@ -38,27 +39,34 @@ export function StudyPage() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={e => { e.preventDefault(); void ask(); }} className="panel p-4 space-y-3">
+      <PageHeader eyebrow="Study" title={book.name.replace(/\.pdf$/i, '')}>
+        Ask a question. Every statement in the answer links to the exact sentence and page it came from.
+      </PageHeader>
+      <Stagger className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard icon={BookOpen} label="Pages" value={book.pages.toLocaleString()} hint={`${book.text_pages.toLocaleString()} with selectable text`} />
+        <StatCard icon={Layers} label="Passages" value={book.chunks.toLocaleString()} hint={`${book.options.size} chars · ${book.options.overlap} overlap`} />
+        <StatCard icon={SearchCode} label="Search" value={book.methods.length === 1 ? 'Keywords' : 'Hybrid'} hint={book.embedding ? `${book.embedding.model} · ${book.embedding.dimensions}-d` : 'Keyword index only'} />
+        <StatCard icon={Cpu} label="Engine" value={engine.kind === 'local' ? 'Local' : 'Browser'} tone={engine.kind === 'local' ? (canGenerate ? 'good' : 'warn') : undefined}
+          hint={engine.kind === 'local' ? (canGenerate ? `${status?.ollama.answer_model} ready` : 'Answer model missing') : 'Exact sentences only'} />
+      </Stagger>
+      <form onSubmit={e => { e.preventDefault(); void ask(); }} className="panel p-4 sm:p-5 space-y-3 focus-within:shadow-[var(--shadow-lift)]">
         <label htmlFor="question" className="sr-only">Your question</label>
         <textarea id="question" rows={2} value={question} onChange={e => setQuestion(e.target.value)} maxLength={1200}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(); } }}
           placeholder={`Ask anything about ${book.name.replace(/\.pdf$/i, '')}`}
           className="w-full resize-none reading bg-transparent focus:outline-none placeholder:text-muted" />
         <div className="flex flex-wrap gap-3 items-center">
-          <div className="seg" role="group" aria-label="Answer style">
-            <button type="button" aria-pressed={mode === 'generated'} disabled={!canGenerate} onClick={() => setMode('generated')}
-              title={canGenerate ? '' : 'Needs the local backend with the answer model installed'}>Explained, with citations</button>
-            <button type="button" aria-pressed={mode === 'extractive'} onClick={() => setMode('extractive')}>Exact sentences</button>
-          </div>
+          <Segmented label="Answer style" value={mode} onChange={setMode} disabled={m => m === 'generated' && !canGenerate}
+            options={[{ id: 'generated', label: 'Explained, with citations', title: canGenerate ? '' : 'Needs the local backend with the answer model installed' }, { id: 'extractive', label: 'Exact sentences' }]} />
           <span className="text-xs text-muted flex-1 min-w-[12rem]">{mode === 'generated' ? 'A local model explains using only your textbook. Unsupported statements are removed.' : 'Quotes the textbook sentences that match your question. No model.'}</span>
-          <button className="btn btn-primary" disabled={answer.busy || question.trim().length < 2}><Search size={16} aria-hidden />{answer.busy ? 'Reading…' : 'Ask'}</button>
+          <Magnetic><button className="btn btn-primary" disabled={answer.busy || question.trim().length < 2}><Search size={16} aria-hidden />{answer.busy ? 'Reading…' : 'Ask'}</button></Magnetic>
         </div>
       </form>
 
       <ErrorNote>{answer.error}</ErrorNote>
-      {answer.busy && <p className="text-sm text-ink-soft" role="status">{mode === 'generated' ? 'Finding passages, writing and checking the answer. A 4B model on a laptop usually takes 20–90 seconds.' : 'Finding passages…'}</p>}
+      {answer.busy && <p className="text-sm text-ink-soft flex items-center gap-2.5" role="status"><span className="size-4 rounded-full border-2 border-rule border-t-teal animate-spin shrink-0" aria-hidden />{mode === 'generated' ? 'Finding passages, writing and checking the answer. A 4B model on a laptop usually takes 20–90 seconds.' : 'Finding passages…'}</p>}
 
-      {answer.data && !answer.busy && <AnswerView answer={answer.data} bookId={book.id} />}
+      {answer.data && !answer.busy && <div className="panel p-5 sm:p-6"><AnswerView answer={answer.data} bookId={book.id} /></div>}
 
       {answer.data && !answer.busy && (
         <details className="panel p-4">
@@ -76,9 +84,9 @@ export function StudyPage() {
 
       {!answer.data && !answer.busy && !!history.length && (
         <section>
-          <h2 className="text-sm font-semibold text-ink-soft flex items-center gap-1.5 mb-2"><History size={15} aria-hidden />Recent questions</h2>
+          <h2 className="eyebrow flex items-center gap-1.5 mb-2.5"><History size={15} aria-hidden />Recent questions</h2>
           <ul className="flex flex-wrap gap-2">
-            {history.map(h => <li key={h}><button className="btn text-left !font-normal" onClick={() => ask(h)}>{h}</button></li>)}
+            {history.map(h => <li key={h}><button className="btn text-left !font-normal !rounded-full" onClick={() => ask(h)}>{h}</button></li>)}
           </ul>
         </section>
       )}

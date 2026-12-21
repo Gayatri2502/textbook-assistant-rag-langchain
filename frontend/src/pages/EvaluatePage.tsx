@@ -1,7 +1,9 @@
 import { Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, ErrorNote, Metric, ProgressBar, pct } from '../components/ui';
+import { Empty, ErrorNote, Metric, PageHeader, ProgressBar, pct } from '../components/ui';
+import { Segmented } from '../components/motion';
+import { motion } from 'motion/react';
 import { useApp } from '../lib/store';
 import type { AnswerReport, EvalCase, EvalRun, Method, RetrievalReport } from '../lib/types';
 
@@ -46,20 +48,19 @@ export function EvaluatePage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Evaluate accuracy</h1>
-        <p className="text-ink-soft max-w-prose">Write questions whose answer pages you know, then measure how often search finds those pages and whether answers cite them. Include a few questions the book cannot answer to check that the assistant says so.</p>
-      </div>
+      <PageHeader eyebrow="Evaluate" title="Measure accuracy">
+        Write questions whose answer pages you know, then measure how often search finds those pages and whether answers cite them. Include a few questions the book cannot answer to check that the assistant says so.
+      </PageHeader>
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold mr-auto">Test questions <span className="text-muted font-normal num">({answerable.length} with known pages, {usable.length - answerable.length} unanswerable)</span></h2>
+          <h2 className="text-lg font-semibold mr-auto">Test questions <span className="text-muted font-normal num">({answerable.length} with known pages, {usable.length - answerable.length} unanswerable)</span></h2>
           <button className="btn" onClick={() => { setCases([...cases, newCase()]); setDirty(true); }}><Plus size={16} aria-hidden />Add question</button>
           <button className="btn" disabled={!modelReady || !!progress} onClick={generate} title={modelReady ? '' : 'Needs the local model'}><Sparkles size={16} aria-hidden />Write 10 with the model</button>
           <button className="btn btn-primary" disabled={!dirty || !!progress} onClick={save}>Save questions</button>
         </div>
         <div className="panel overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="text-left text-ink-soft"><tr className="border-b border-rule"><th className="p-3 font-semibold">Question</th><th className="p-3 font-semibold w-40">Answer on pages</th><th className="p-3 font-semibold w-32">Answerable</th><th className="w-10" /></tr></thead>
             <tbody>
               {cases.map((c, i) => (
@@ -95,8 +96,8 @@ export function EvaluatePage() {
 
       {runs.length > 1 && (
         <section>
-          <h2 className="text-lg font-bold mb-2">Earlier runs</h2>
-          <ul className="panel divide-y divide-rule text-sm">
+          <h2 className="text-lg font-semibold mb-3">Earlier runs</h2>
+          <ul className="panel overflow-hidden divide-y divide-rule text-sm">
             {runs.map(r => (
               <li key={r.id}><button className={`w-full text-left px-4 py-2.5 flex flex-wrap gap-x-4 ${selected?.id === r.id ? 'bg-teal-wash' : 'hover:bg-paper'}`} onClick={() => setSelected(r)}>
                 <span className="font-semibold w-48">{new Date(r.created_at * 1000).toLocaleString()}</span>
@@ -121,7 +122,7 @@ function RetrievalResult({ run }: { run: EvalRun }) {
   const rows = r.methods[show]?.cases ?? [];
   return (
     <section className="space-y-4">
-      <h2 className="text-lg font-bold">Search accuracy · {r.n} questions · top {r.k}</h2>
+      <h2 className="text-lg font-semibold">Search accuracy · {r.n} questions · top {r.k}</h2>
       <div className="panel p-5 space-y-5">
         {(['hit_at_k', 'recall_at_k', 'mrr'] as const).map(metric => (
           <div key={metric}>
@@ -130,7 +131,7 @@ function RetrievalResult({ run }: { run: EvalRun }) {
               {methods.map(([m, v]) => (
                 <div key={m} className="grid grid-cols-[110px_1fr_52px] items-center gap-3 text-sm">
                   <span>{METHOD_NAMES[m]}</span>
-                  <div className="h-3 bg-paper rounded-sm overflow-hidden"><div className={`h-full ${m === best ? 'bg-teal' : 'bg-ink-soft/50'}`} style={{ width: `${v[metric] * 100}%` }} /></div>
+                  <div className="h-2.5 bg-paper rounded-full overflow-hidden"><motion.div className={`h-full rounded-full ${m === best ? 'bg-teal' : 'bg-ink-soft/50'}`} initial={{ width: 0 }} animate={{ width: `${v[metric] * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 22 }} /></div>
                   <span className="num text-right font-semibold">{metric === 'mrr' ? v[metric].toFixed(2) : pct(v[metric])}</span>
                 </div>
               ))}
@@ -140,8 +141,8 @@ function RetrievalResult({ run }: { run: EvalRun }) {
         <p className="text-xs text-muted num">Average search time: {methods.map(([m, v]) => `${METHOD_NAMES[m]} ${v.latency_ms.toFixed(0)} ms`).join(', ')}. With under 20 questions, differences of a few points are noise.</p>
       </div>
       <div className="flex items-center gap-3">
-        <h3 className="font-bold">Question by question</h3>
-        <div className="seg">{methods.map(([m]) => <button key={m} aria-pressed={show === m} onClick={() => setShow(m)}>{METHOD_NAMES[m]}</button>)}</div>
+        <h3 className="font-semibold">Question by question</h3>
+        <Segmented label="Search method" value={show} onChange={setShow} options={methods.map(([m]) => ({ id: m as string, label: METHOD_NAMES[m] }))} />
       </div>
       <div className="panel overflow-x-auto">
         <table className="w-full text-sm num">
@@ -163,7 +164,7 @@ function AnswerResult({ run }: { run: EvalRun }) {
   const s = r.summary;
   return (
     <section className="space-y-4">
-      <h2 className="text-lg font-bold">{r.mode === 'generated' ? 'Explained' : 'Exact-sentence'} answers · {r.n} questions · {METHOD_NAMES[r.method]} search</h2>
+      <h2 className="text-lg font-semibold">{r.mode === 'generated' ? 'Explained' : 'Exact-sentence'} answers · {r.n} questions · {METHOD_NAMES[r.method]} search</h2>
       <div className="panel p-2 grid sm:grid-cols-2 lg:grid-cols-5">
         <Metric label="Answered" value={pct(s.answered_rate)} hint="Answerable questions that got at least one cited statement" />
         <Metric label="Citations on target" value={pct(s.citation_precision)} hint="Cited pages that are among the right pages" tone={(s.citation_precision ?? 1) < 0.7 ? 'bad' : undefined} />
