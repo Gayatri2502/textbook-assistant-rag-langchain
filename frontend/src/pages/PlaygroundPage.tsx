@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnswerView } from '../components/AnswerView';
-import { Empty, ErrorNote, PageLink, SignalLine } from '../components/ui';
+import { Empty, ErrorNote, PageHeader, PageLink, SignalLine } from '../components/ui';
+import { Segmented } from '../components/motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useApp, useAsync } from '../lib/store';
 import type { Answer, AnswerSettings, Chunk, MapData, Method, SearchResult } from '../lib/types';
 
@@ -19,18 +21,19 @@ export function PlaygroundPage() {
   if (!book) return <Empty title="Add a textbook to explore its index" action={<Link className="btn btn-primary" to="/library">Add a textbook</Link>} />;
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Playground</h1>
-        <p className="text-ink-soft max-w-prose">See how the index works and tune it. {book.chunks.toLocaleString()} passages from {book.text_pages} pages with text
-          {book.embedding ? `, ${book.embedding.dimensions}-dimension ${book.embedding.model} vectors` : ', keyword index only'}.</p>
-      </div>
-      <div className="seg" role="tablist">
-        {TABS.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </div>
-      {tab === 'compare' && <Compare />}
-      {tab === 'map' && <PassageMap />}
-      {tab === 'passages' && <Passages />}
-      {tab === 'answer' && <AnswerLab />}
+      <PageHeader eyebrow="Playground" title="Inspect and tune the index">
+        {book.chunks.toLocaleString()} passages from {book.text_pages} pages with text
+        {book.embedding ? `, ${book.embedding.dimensions}-dimension ${book.embedding.model} vectors` : ', keyword index only'}.
+      </PageHeader>
+      <div className="overflow-x-auto -mx-1 px-1"><Segmented role="tablist" label="Playground tools" value={tab} onChange={setTab} options={TABS.map(t => ({ id: t.id, label: t.label }))} /></div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={tab} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ type: 'spring', stiffness: 250, damping: 25 }}>
+          {tab === 'compare' && <Compare />}
+          {tab === 'map' && <PassageMap />}
+          {tab === 'passages' && <Passages />}
+          {tab === 'answer' && <AnswerLab />}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -45,7 +48,7 @@ function Compare() {
   const shared = data ? Object.values(data).map(pagesBy).reduce((a, b) => new Set([...a].filter(x => b.has(x)))) : new Set<number>();
   return (
     <div className="space-y-4">
-      <form className="flex flex-wrap gap-3 items-end" onSubmit={e => { e.preventDefault(); void results.run(() => engine.compare(book!.id, question, k)); }}>
+      <form className="panel p-4 flex flex-wrap gap-3 items-end" onSubmit={e => { e.preventDefault(); void results.run(() => engine.compare(book!.id, question, k)); }}>
         <label className="flex-1 min-w-64"><span className="label">Question</span><input className="field" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Try a paraphrase, an abbreviation, or an exact term" /></label>
         <label className="w-28"><span className="label">Passages (k)</span><input className="field num" type="number" min={1} max={20} value={k} onChange={e => setK(+e.target.value)} /></label>
         <button className="btn btn-primary" disabled={results.busy || question.length < 2}>{results.busy ? 'Searching…' : 'Compare'}</button>
@@ -55,8 +58,8 @@ function Compare() {
       {data && (
         <div className={`grid gap-4 ${Object.keys(data).length > 1 ? 'lg:grid-cols-3' : ''}`}>
           {Object.entries(data).map(([method, r]) => (
-            <section key={method} className="panel p-4 min-w-0">
-              <h2 className="font-bold">{METHOD_NAMES[method as Method]}</h2>
+            <motion.section key={method} className="panel lift p-4 min-w-0" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 250, damping: 25, delay: Object.keys(data).indexOf(method) * 0.06 }}>
+              <h2 className="font-semibold">{METHOD_NAMES[method as Method]}</h2>
               <p className="text-xs text-muted mb-3 num">{r.latency_ms} ms · {r.matches.length} found{r.unknown_terms.length ? ` · not in book: ${r.unknown_terms.join(', ')}` : ''}</p>
               <ol className="space-y-3">
                 {r.matches.map((m, i) => (
@@ -67,7 +70,7 @@ function Compare() {
                   </li>
                 ))}
               </ol>
-            </section>
+            </motion.section>
           ))}
         </div>
       )}
@@ -99,20 +102,20 @@ function PassageMap() {
           <svg viewBox="0 0 600 400" className="w-full h-auto" role="img" aria-label={`Map of ${map.data.points.length} sampled passages`}>
             {map.data.points.map(p => (
               <circle key={p.id} cx={sx(p.x)} cy={sy(p.y)} r={hits.has(p.id) ? 6 : 3.5} tabIndex={0}
-                fill={hits.has(p.id) ? '#FFE14D' : `hsl(${190 + (p.page / maxPage) * 40} 35% ${30 + (p.page / maxPage) * 35}%)`}
-                stroke={hits.has(p.id) ? '#15233F' : 'none'} onMouseEnter={() => setHover(p)} onFocus={() => setHover(p)} />
+                fill={hits.has(p.id) ? 'var(--highlight)' : `hsl(${205 + (p.page / maxPage) * 30} 75% ${38 + (p.page / maxPage) * 32}% / 0.85)`}
+                stroke={hits.has(p.id) ? 'var(--ink)' : 'none'} onMouseEnter={() => setHover(p)} onFocus={() => setHover(p)} />
             ))}
             {search.data?.query_point && (() => {
               const qx = sx(search.data.query_point[0]), qy = sy(search.data.query_point[1]);
-              return <g>{map.data!.points.filter(p => hits.has(p.id)).map(p => <line key={p.id} x1={qx} y1={qy} x2={sx(p.x)} y2={sy(p.y)} stroke="#15233F" strokeDasharray="3 3" strokeWidth={1} />)}
-                <rect x={qx - 6} y={qy - 6} width={12} height={12} fill="#B42318" transform={`rotate(45 ${qx} ${qy})`} /></g>;
+              return <g>{map.data!.points.filter(p => hits.has(p.id)).map(p => <line key={p.id} x1={qx} y1={qy} x2={sx(p.x)} y2={sy(p.y)} stroke="var(--ink-soft)" strokeDasharray="3 3" strokeWidth={1} />)}
+                <rect x={qx - 6} y={qy - 6} width={12} height={12} fill="var(--danger)" transform={`rotate(45 ${qx} ${qy})`} /></g>;
             })()}
           </svg>
           <p className="text-xs text-muted mt-2">Two main directions of {map.data.space} (PCA, {Math.round(map.data.explained_variance.reduce((a, b) => a + b, 0) * 100)}% of variation shown). Colour runs from early pages (dark) to late pages (light). Nearby dots discuss similar things; distances are approximate because most of the vector is hidden in 2D.</p>
         </>)}
       </div>
       <div className="space-y-4">
-        <form className="space-y-2" onSubmit={e => { e.preventDefault(); void search.run(() => engine.search(book!.id, question, 5, undefined, true)); }}>
+        <form className="panel p-4 space-y-3" onSubmit={e => { e.preventDefault(); void search.run(() => engine.search(book!.id, question, 5, undefined, true)); }}>
           <label className="block"><span className="label">Place a question on the map</span><input className="field" value={question} onChange={e => setQuestion(e.target.value)} /></label>
           <button className="btn" disabled={search.busy || question.length < 2}>Show nearest passages</button>
         </form>
@@ -132,13 +135,13 @@ function Passages() {
   useEffect(() => { void data.run(() => engine.chunks(book!.id, offset, 20, page || undefined)); }, [book?.id, page, offset]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="space-y-3">
-      <div className="flex gap-3 items-end">
+      <div className="panel p-4 flex flex-wrap gap-3 items-end">
         <label className="w-40"><span className="label">Filter by page</span><input className="field num" type="number" min={1} max={book!.pages} value={page} onChange={e => { setOffset(0); setPage(e.target.value ? +e.target.value : ''); }} /></label>
         <p className="text-sm text-muted num pb-2">{data.data?.total.toLocaleString()} passages · split “{book!.options.strategy}”, {book!.options.size} characters, {book!.options.overlap} overlap</p>
       </div>
       <ol className="space-y-2">
         {data.data?.chunks.map(c => (
-          <li key={c.id} className="panel p-3">
+          <li key={c.id} className="panel lift p-4">
             <div className="flex justify-between text-sm mb-1"><span className="font-semibold num">Passage {c.id} · {c.text.length} characters</span><PageLink bookId={book!.id} page={c.page} /></div>
             <p className="font-serif text-sm text-ink-soft whitespace-pre-line">{c.text}</p>
           </li>
@@ -183,19 +186,19 @@ function AnswerLab() {
       </div>
       <div className="min-w-0 space-y-5">
         <ErrorNote>{answer.error || prompt.error}</ErrorNote>
-        {answer.data && (<>
-          <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm num">
-            <span><strong>{answer.data.claims.filter(c => !c.general).length}</strong> cited statements</span>
-            <span><strong>{answer.data.rejected.length}</strong> removed</span>
-            {Object.entries(answer.data.timings).map(([k, v]) => <span key={k}>{k.replace('_s', '')}: <strong>{v}s</strong></span>)}
+        {answer.data && (<div className="panel p-5 space-y-5">
+          <div className="flex flex-wrap gap-2 text-sm num">
+            <span className="chip"><strong className="text-ink">{answer.data.claims.filter(c => !c.general).length}</strong> cited statements</span>
+            <span className="chip"><strong className="text-ink">{answer.data.rejected.length}</strong> removed</span>
+            {Object.entries(answer.data.timings).map(([k, v]) => <span key={k} className="chip">{k.replace('_s', '')} <strong className="text-ink">{v}s</strong></span>)}
           </div>
           <AnswerView answer={answer.data} bookId={book!.id} />
-        </>)}
+        </div>)}
         {prompt.data && (
           <details open className="panel p-4">
             <summary className="cursor-pointer font-semibold text-sm">Prompt sent to the model · about {prompt.data.approx_tokens.toLocaleString()} tokens</summary>
             {prompt.data.messages.map((m, i) => (<div key={i} className="mt-3"><p className="text-xs font-bold text-ink-soft">{m.role}</p>
-              <pre className="text-xs whitespace-pre-wrap bg-paper rounded p-3 max-h-80 overflow-auto">{m.role === 'user' ? JSON.stringify(JSON.parse(m.content), null, 1) : m.content}</pre></div>))}
+              <pre className="text-xs whitespace-pre-wrap bg-paper border border-rule rounded-xl p-3 max-h-80 overflow-auto">{m.role === 'user' ? JSON.stringify(JSON.parse(m.content), null, 1) : m.content}</pre></div>))}
           </details>
         )}
       </div>

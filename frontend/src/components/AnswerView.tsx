@@ -25,7 +25,7 @@ export function AnswerView({ answer, bookId, onCite }: { answer: Answer; bookId:
     <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] gap-6">
       <article className="min-w-0">
         {STATUS[answer.status] && (
-          <p className={`flex gap-2 text-sm rounded-md px-3 py-2 mb-4 ${answer.status === 'not_found' ? 'bg-pencil-wash text-pencil' : 'bg-highlight-soft text-ink'}`}>
+          <p className={`flex gap-2 text-sm rounded-xl px-3.5 py-2.5 mb-4 ${answer.status === 'not_found' ? 'bg-pencil-wash text-pencil' : 'bg-highlight-soft text-ink'}`}>
             <Info size={16} className="mt-0.5 shrink-0" aria-hidden />{STATUS[answer.status]}
           </p>
         )}
@@ -65,11 +65,11 @@ export function AnswerView({ answer, bookId, onCite }: { answer: Answer; bookId:
         </p>
       </article>
       <aside className="space-y-3 min-w-0" aria-label="Sources for this answer">
-        <h3 className="text-sm font-semibold text-ink-soft">Where each statement comes from</h3>
+        <h3 className="eyebrow">Where each statement comes from</h3>
         {cited.map(claim => {
           const n = number(claim);
           return (
-            <figure key={n} id={`quote-${n}`} className={`panel p-4 ${active === n ? 'ring-2 ring-highlight' : ''}`}>
+            <figure key={n} id={`quote-${n}`} className={`panel lift p-4 ${active === n ? 'ring-2 ring-highlight' : ''}`}>
               <div className="flex justify-between items-center mb-2">
                 <span className="text-xs font-bold bg-teal-wash text-teal-dark rounded px-1.5">{n}</span>
                 <span className="flex items-center gap-3">
